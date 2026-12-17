@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F6F4" />
+  <title>ECU Solar Charging — Unit 01</title>
+
+  <!-- Google Fonts: Inter (EN), IBM Plex Sans Arabic (AR), IBM Plex Mono (IDs & Codes) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =====================================================================
+       Design Tokens — Strict Light Mode Campus Utility Palette
+       ===================================================================== */
+    :root {
+      --bg: #F6F6F4;
+      --surface: #FFFFFF;
+      --surface-subtle: #FAFAFA;
+      --border: #E4E4E7;
+      --border-input: #D4D4D8;
+      --border-hover: #A1A1AA;
+
+      --text-primary: #18181B;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      --btn-primary: #18181B;
+      --btn-primary-hover: #27272A;
+
+      --brand: #9E1B24;
+      --brand-hover: #82161D;
+      --brand-tint: #FDF2F2;
+      --brand-border: #F0CFCF;
+
+      --ok-text: #1F6E4A;
+      --ok-bg: #F0F7F3;
+      --ok-dot: #1F6E4A;
+
+      --pending-text: #92400E;
+      --pending-bg: #FEF3C7;
+      --pending-border: #FDE68A;
+
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px rgba(0, 0, 0, 0.03);
+      --radius-card: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-ar: 'IBM Plex Sans Arabic', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+    }
+
+    html[dir="rtl"], html[dir="rtl"] body {
+      font-family: var(--font-ar);
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 40px 20px 48px;
+      }
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       Header (Slim, grounded above card)
+       ===================================================================== */
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background-color: var(--brand);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ok-text);
+      background-color: var(--ok-bg);
+      border: 1px solid #D7EADF;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: var(--ok-dot);
+      flex-shrink: 0;
+    }
+
+    .lang-toggle {
+      appearance: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .lang-toggle:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .lang-toggle:focus-visible {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+
+    /* Hide status text on very narrow phones to prevent crowding */
+    @media (max-width: 370px) {
+      .status-pill-text {
+        display: none;
+      }
+      .status-pill {
+        padding: 5px 7px;
+      }
+    }
+
+    /* =====================================================================
+       Main Card
+       ===================================================================== */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-track {
+      height: 2px;
+      width: 100%;
+      background-color: #F4F4F5;
+      position: relative;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background-color: var(--brand);
+      width: 33.33%;
+      transition: width 0.25s ease;
+    }
+
+    .card-body {
+      padding: 24px 22px 22px;
+    }
+
+    @media (min-width: 420px) {
+      .card-body {
+        padding: 28px 26px 24px;
+      }
+    }
+
+    /* Step transitions */
+    .step {
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .step.is-active {
+      display: block;
+    }
+
+    .step.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================================
+       Typography & Common Elements
+       ===================================================================== */
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+    }
+
+    html[dir="rtl"] .eyebrow {
+      letter-spacing: 0;
+      text-transform: none;
+      font-size: 12px;
+    }
+
+    .heading {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text-primary);
+      margin: 0 0 8px;
+    }
+
+    html[dir="rtl"] .heading {
+      letter-spacing: 0;
+    }
+
+    .lead {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin: 0 0 22px;
+    }
+
+    /* =====================================================================
+       Step 1 — Input Form
+       ===================================================================== */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .id-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+      background-color: var(--surface);
+      border: 1px solid var(--border-input);
+      border-radius: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .id-input::placeholder {
+      color: #A1A1AA;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .id-input:hover {
+      border-color: var(--border-hover);
+    }
+
+    .id-input:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+
+    .id-input.has-error {
+      border-color: var(--brand);
+    }
+
+    .inline-error {
+      display: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--brand);
+      margin-top: 7px;
+      line-height: 1.4;
+    }
+
+    .inline-error.is-shown {
+      display: block;
+    }
+
+    /* =====================================================================
+       Buttons
+       ===================================================================== */
+    .btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--btn-primary);
+      color: #FFFFFF;
+      border: 1px solid var(--btn-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .btn-primary:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--brand-tint), 0 0 0 1px var(--brand);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--surface-subtle);
+      border-color: var(--border-hover);
+    }
+
+    .btn-secondary:focus-visible {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+
+    .arrow-icon {
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+
+    html[dir="rtl"] .arrow-icon {
+      transform: scaleX(-1);
+    }
+
+    .card-divider {
+      height: 1px;
+      background-color: #F4F4F5;
+      margin: 20px 0 14px;
+    }
+
+    .meta-footer {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* =====================================================================
+       Step 2 — Quick Check-in
+       ===================================================================== */
+    .step-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .back-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 6px 8px 6px 0;
+      margin: -6px 0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      min-height: 36px;
+      transition: color 0.15s ease;
+    }
+
+    html[dir="rtl"] .back-btn {
+      padding: 6px 0 6px 8px;
+    }
+
+    .back-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .step-badge {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .question {
+      margin-bottom: 18px;
+    }
+
+    .question-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .question-optional {
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* 2x2 Cable Grid */
+    .cable-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .cable-card {
+      appearance: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 12px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: start;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cable-card svg {
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: color 0.15s ease;
+    }
+
+    .cable-card:hover {
+      border-color: var(--border-hover);
+      background-color: var(--surface-subtle);
+    }
+
+    .cable-card.is-selected {
+      border: 1.5px solid var(--brand);
+      background-color: var(--brand-tint);
+      color: var(--text-primary);
+      padding: 11.5px 11.5px;
+    }
+
+    .cable-card.is-selected svg {
+      color: var(--brand);
+    }
+
+    .cable-card:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+
+    /* 3-Option Segmented Row */
+    .seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      min-height: 44px;
+      padding: 8px 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+      background-color: var(--surface-subtle);
+    }
+
+    .seg-btn.is-selected {
+      border: 1.5px solid var(--brand);
+      background-color: var(--brand-tint);
+      color: var(--brand);
+      font-weight: 600;
+    }
+
+    .seg-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+
+    /* Mood Chips */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      min-height: 36px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .chip-btn.is-selected {
+      border: 1.5px solid var(--brand);
+      background-color: var(--brand-tint);
+      color: var(--brand);
+      font-weight: 600;
+      padding: 5.5px 11.5px;
+    }
+
+    .chip-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--brand-tint);
+    }
+
+    .step2-error {
+      margin-bottom: 12px;
+      margin-top: -6px;
+    }
+
+    /* =====================================================================
+       Step 3 — Confirmation / Receipt
+       ===================================================================== */
+    .confirm-top {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .check-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background-color: var(--ok-bg);
+      color: var(--ok-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .confirm-top .heading {
+      margin-bottom: 6px;
+    }
+
+    .confirm-top .lead {
+      margin-bottom: 0;
+    }
+
+    .receipt-box {
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px 14px;
+      margin-bottom: 14px;
+    }
+
+    .receipt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #ECECEE;
+      font-size: 13px;
+    }
+
+    .receipt-row:last-child {
+      border-bottom: none;
+    }
+
+    .receipt-key {
+      color: var(--text-muted);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .receipt-val {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-align: end;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .copy-btn {
+      appearance: none;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      min-height: 24px;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .copy-btn.is-copied {
+      border-color: #D7EADF;
+      background-color: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .pending-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--pending-text);
+      background-color: var(--pending-bg);
+      border: 1px solid var(--pending-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      line-height: 1.4;
+    }
+
+    .notice-box {
+      background-color: var(--brand-tint);
+      border: 1px solid var(--brand-border);
+      border-left: 3px solid var(--brand);
+      border-radius: 10px;
+      padding: 13px 14px;
+      margin-bottom: 18px;
+    }
+
+    html[dir="rtl"] .notice-box {
+      border-left: 1px solid var(--brand-border);
+      border-right: 3px solid var(--brand);
+    }
+
+    .notice-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 4px;
+      line-height: 1.4;
+    }
+
+    .notice-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .receipt-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      margin: 12px 0 0;
+    }
+
+    /* =====================================================================
+       Page Footer
+       ===================================================================== */
+    .site-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.65;
+      padding: 4px 8px 0;
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    .footer-link {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+
+    .footer-link:hover {
+      color: var(--brand);
+    }
+
+    .footer-link:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    /* =====================================================================
+       Accessible Modal Dialog — About Phase 1
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(24, 24, 27, 0.36);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+      padding: 22px 22px 20px;
+      position: relative;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .modal-close {
+      appearance: none;
+      background: none;
+      border: 1px solid transparent;
+      width: 32px;
+      height: 32px;
+      margin: -4px -6px 0 0;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    html[dir="rtl"] .modal-close {
+      margin: -4px 0 0 -6px;
+    }
+
+    .modal-close:hover {
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+    }
+
+    .modal-close:focus-visible {
+      outline: none;
+      border-color: var(--brand);
+    }
+
+    .modal-body {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin: 0 0 14px;
+    }
+
+    .modal-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 12px;
+      border-top: 1px solid #F4F4F5;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <!-- Minimalist architectural gate + bolt icon -->
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 10h16" />
+            <path d="M6 10v9" />
+            <path d="M18 10v9" />
+            <path d="M3 7l9-3 9 3" />
+            <path d="M12.5 11.5l-2 3.5h3l-2 3.5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name" data-i18n="brandName">ECU Solar Charging</span>
+          <span class="brand-sub" data-i18n="brandSub">Unit 01 · Campus Pilot</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-pill" aria-label="Portal Online">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-pill-text" data-i18n="portalOnline">Portal Online</span>
+        </div>
+        <button type="button" class="lang-toggle" id="langToggle" aria-label="Switch language">
+          EN / عربي
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN CARD ==================== -->
+    <main class="card" id="portalCard">
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="card-body">
+
+        <!-- STEP 1: STUDENT ID CHECK-IN -->
+        <section class="step is-active is-visible" id="step1" aria-labelledby="step1Title">
+          <p class="eyebrow" data-i18n="eyebrow">Egyptian Chinese University · CIS</p>
+          <h1 class="heading" id="step1Title" data-i18n="step1Heading">Plug in &amp; recharge</h1>
+          <p class="lead" data-i18n="step1Lead">
+            Campus solar charging station. Enter your Student ID to check in and request a charging port.
+          </p>
+
+          <form id="step1Form" novalidate>
+            <div class="field">
+              <label for="studentIdInput" class="field-label" data-i18n="studentIdLabel">Student ID</label>
+              <input
+                type="text"
+                id="studentIdInput"
+                class="id-input"
+                inputmode="numeric"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="16"
+                placeholder="e.g. 69260XXXX"
+                data-i18n-placeholder="studentIdPlaceholder"
+                aria-describedby="step1Error"
+              />
+              <p class="inline-error" id="step1Error" role="alert" data-i18n="step1Error">
+                Please enter a valid 6–12 digit university ID.
+              </p>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="continueBtn">
+              <span data-i18n="continueBtn">Continue</span>
+              <svg class="arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </button>
+          </form>
+
+          <div class="card-divider"></div>
+          <p class="meta-footer" data-i18n="step1Meta">
+            Free for ECU students · Solar-powered pilot · Takes ~15 seconds
+          </p>
+        </section>
+
+        <!-- STEP 2: QUICK CHECK-IN -->
+        <section class="step" id="step2" aria-labelledby="step2Heading">
+          <div class="step-top-row">
+            <button type="button" class="back-btn" id="backToStep1Btn">
+              <svg class="arrow-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5" />
+                <path d="m11 18-6-6 6-6" />
+              </svg>
+              <span data-i18n="changeId">Change ID</span>
+            </button>
+            <span class="step-badge" data-i18n="step2Of2">Step 2 of 2</span>
+          </div>
+
+          <h2 class="heading" id="step2Heading">
+            <span data-i18n="greetingPrefix">Hey,</span>
+            <span class="mono" id="greetingId"></span>
+          </h2>
+          <p class="lead" data-i18n="step2Lead">
+            Good to have you here. Two quick taps so we know what you're plugging in, then you're all set:
+          </p>
+
+          <!-- Q1: Cable (required) -->
+          <div class="question">
+            <div class="question-label">
+              <span data-i18n="qCable">Which cable do you need?</span>
+            </div>
+            <div class="cable-grid" role="group" aria-labelledby="qCable">
+              <button type="button" class="cable-card" data-cable="USB-C">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="8" width="16" height="8" rx="4" />
+                  <path d="M8 12h8" />
+                </svg>
+                <span data-i18n="cableUSBC">USB-C</span>
+              </button>
+              <button type="button" class="cable-card" data-cable="Lightning">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+                </svg>
+                <span data-i18n="cableLightning">Lightning</span>
+              </button>
+              <button type="button" class="cable-card" data-cable="Micro-USB">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 10h14l-2 6H7l-2-6z" />
+                  <path d="M9 13h6" />
+                </svg>
+                <span data-i18n="cableMicro">Micro-USB</span>
+              </button>
+              <button type="button" class="cable-card" data-cable="Not sure">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 0 1 5 .4c0 1.6-2.5 2-2.5 3.6" />
+                  <path d="M12 17h.01" />
+                </svg>
+                <span data-i18n="cableUnsure">Not sure</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Q2: Battery (required) -->
+          <div class="question">
+            <div class="question-label">
+              <span data-i18n="qBattery">How's your battery looking?</span>
+            </div>
+            <div class="seg-row" role="group">
+              <button type="button" class="seg-btn" data-battery="Under 20%" data-i18n="batLow">Under 20%</button>
+              <button type="button" class="seg-btn" data-battery="20% – 50%" data-i18n="batMid">20% – 50%</button>
+              <button type="button" class="seg-btn" data-battery="Over 50%" data-i18n="batHigh">Over 50%</button>
+            </div>
+          </div>
+
+          <!-- Q3: Duration (optional, default 30 min) -->
+          <div class="question">
+            <div class="question-label">
+              <span data-i18n="qDuration">About how long do you need?</span>
+              <span class="question-optional" data-i18n="optional">Optional</span>
+            </div>
+            <div class="seg-row" role="group">
+              <button type="button" class="seg-btn" data-duration="15 min" data-i18n="dur15">15 min</button>
+              <button type="button" class="seg-btn is-selected" data-duration="30 min" data-i18n="dur30">30 min</button>
+              <button type="button" class="seg-btn" data-duration="45 min" data-i18n="dur45">45 min</button>
+            </div>
+          </div>
+
+          <!-- Q4: Mood (optional human touch) -->
+          <div class="question">
+            <div class="question-label">
+              <span data-i18n="qMood">How's your day on campus going?</span>
+              <span class="question-optional" data-i18n="optional">Optional</span>
+            </div>
+            <div class="chip-wrap" role="group">
+              <button type="button" class="chip-btn" data-mood="running" data-i18n="moodRunning">Running to class</button>
+              <button type="button" class="chip-btn" data-mood="between" data-i18n="moodBetween">Between lectures</button>
+              <button type="button" class="chip-btn" data-mood="coffee" data-i18n="moodCoffee">Grabbing coffee</button>
+              <button type="button" class="chip-btn" data-mood="long" data-i18n="moodLong">Long day</button>
+            </div>
+          </div>
+
+          <p class="inline-error step2-error" id="step2Error" role="alert" data-i18n="step2Error">
+            Pick a cable and battery level to continue.
+          </p>
+
+          <button type="button" class="btn btn-primary" id="submitRequestBtn" data-i18n="submitBtn">
+            Submit Request
+          </button>
+        </section>
+
+        <!-- STEP 3: CONFIRMATION / ADMIN-GATED RECEIPT -->
+        <section class="step" id="step3" aria-labelledby="step3Heading">
+          <div class="confirm-top">
+            <div class="check-circle" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </div>
+            <h2 class="heading" id="step3Heading" data-i18n="confirmHeading">Access Request Logged</h2>
+            <p class="lead" id="confirmSubtext"></p>
+          </div>
+
+          <div class="receipt-box" aria-label="Request summary">
+            <div class="receipt-row">
+              <span class="receipt-key" data-i18n="lblStudentId">Student ID</span>
+              <span class="receipt-val mono" id="rcptId">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key" data-i18n="lblReference">Reference</span>
+              <span class="receipt-val">
+                <span class="mono" id="rcptRef">#SC-0000</span>
+                <button type="button" class="copy-btn" id="copyRefBtn" data-i18n="copyBtn">Copy</button>
+              </span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key" data-i18n="lblCableBattery">Cable &amp; Battery</span>
+              <span class="receipt-val" id="rcptCableBattery">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key" data-i18n="lblDuration">Est. Duration</span>
+              <span class="receipt-val" id="rcptDuration">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key" data-i18n="lblTime">Time Logged</span>
+              <span class="receipt-val mono" id="rcptTime">—</span>
+            </div>
+            <div class="receipt-row">
+              <span class="receipt-key" data-i18n="lblStatus">Status</span>
+              <span class="receipt-val">
+                <span class="pending-badge" data-i18n="statusPending">Pending Hardware Activation</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="notice-box" role="note">
+            <p class="notice-title" data-i18n="noticeTitle">
+              Please ask an administrator to unlock your charging port.
+            </p>
+            <p class="notice-desc" data-i18n="noticeDesc">
+              Phase 1 — Pilot Mode. Thank you for testing our prototype. Automated cloud-to-port activation and expanded charging capacity are scheduled for Phase 2.
+            </p>
+          </div>
+
+          <button type="button" class="btn btn-secondary" id="newCheckInBtn" data-i18n="newCheckInBtn">
+            Start New Check-In
+          </button>
+          <p class="receipt-hint" data-i18n="receiptHint">
+            Show this reference code at the station desk.
+          </p>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+      <p data-i18n="footerLine1">Egyptian Chinese University · Computers &amp; Information Systems</p>
+      <p>
+        <span data-i18n="footerSupervision">Supervised by Prof. Dr. Ahmed Ayoub</span>
+        ·
+        <button type="button" class="footer-link" id="aboutBtn" data-i18n="aboutLink">About Phase 1</button>
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- ==================== ABOUT PHASE 1 MODAL ==================== -->
+  <div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 class="modal-title" id="aboutModalTitle" data-i18n="modalTitle">About This Pilot Station</h3>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="modal-body" data-i18n="modalBody">
+        This solar-powered charging station is a student engineering prototype (Phase 1 Pilot) built at ECU's Faculty of Computers &amp; Information Systems. During the pilot phase, charging ports are enabled by an administrator after Student ID check-in to keep operation safe and reliable. Phase 2 introduces automated cloud-to-relay activation, expanded battery capacity, and additional ports.
+      </p>
+      <p class="modal-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="9" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        <span data-i18n="modalNote">No personal password or payment information is collected.</span>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         Configuration
+         Optional: paste an external endpoint below (e.g., MacroDroid webhook
+         or Firebase URL) to receive a silent POST/GET ping whenever a student
+         submits a check-in request. Leave empty to disable.
+         =================================================================== */
+      const WEBHOOK_URL = "";
+      const STORAGE_KEY_COUNT = "ecu_solar_checkin_count";
+      const STORAGE_KEY_REFS = "ecu_solar_recent_refs";
+      const STORAGE_KEY_LANG = "ecu_solar_lang";
+
+      /* ===================================================================
+         Translations (English & Natural Egyptian-Friendly Modern Arabic)
+         =================================================================== */
+      const I18N = {
+        en: {
+          brandName: "ECU Solar Charging",
+          brandSub: "Unit 01 · Campus Pilot",
+          portalOnline: "Portal Online",
+          eyebrow: "Egyptian Chinese University · CIS",
+          step1Heading: "Plug in & recharge",
+          step1Lead: "Campus solar charging station. Enter your Student ID to check in and request a charging port.",
+          studentIdLabel: "Student ID",
+          studentIdPlaceholder: "e.g. 69260XXXX",
+          step1Error: "Please enter a valid 6–12 digit university ID.",
+          continueBtn: "Continue",
+          step1Meta: "Free for ECU students · Solar-powered pilot · Takes ~15 seconds",
+          changeId: "Change ID",
+          step2Of2: "Step 2 of 2",
+          greetingPrefix: "Hey,",
+          step2Lead: "Good to have you here. Two quick taps so we know what you're plugging in, then you're all set:",
+          qCable: "Which cable do you need?",
+          cableUSBC: "USB-C",
+          cableLightning: "Lightning",
+          cableMicro: "Micro-USB",
+          cableUnsure: "Not sure",
+          qBattery: "How's your battery looking?",
+          batLow: "Under 20%",
+          batMid: "20% – 50%",
+          batHigh: "Over 50%",
+          qDuration: "About how long do you need?",
+          dur15: "15 min",
+          dur30: "30 min",
+          dur45: "45 min",
+          optional: "Optional",
+          qMood: "How's your day on campus going?",
+          moodRunning: "Running to class",
+          moodBetween: "Between lectures",
+          moodCoffee: "Grabbing coffee",
+          moodLong: "Long day",
+          step2Error: "Pick a cable and battery level to continue.",
+          submitBtn: "Submit Request",
+          confirmHeading: "Access Request Logged",
+          moodReplyRunning: "All set — hope your lecture goes smoothly.",
+          moodReplyCoffee: "All set — enjoy the break and swing by the desk.",
+          moodReplyBetween: "All set — good timing for a quick top-up.",
+          moodReplyLong: "All set — hang in there, almost through the day.",
+          moodReplyDefault: "Thanks for checking in. Your request is right at the top of our pilot queue.",
+          lblStudentId: "Student ID",
+          lblReference: "Reference",
+          copyBtn: "Copy",
+          copiedBtn: "Copied",
+          lblCableBattery: "Cable & Battery",
+          lblDuration: "Est. Duration",
+          lblTime: "Time Logged",
+          lblStatus: "Status",
+          statusPending: "Pending Hardware Activation",
+          noticeTitle: "Please ask an administrator to unlock your charging port.",
+          noticeDesc: "Phase 1 — Pilot Mode. Thank you for testing our prototype. Automated cloud-to-port activation and expanded charging capacity are scheduled for Phase 2.",
+          newCheckInBtn: "Start New Check-In",
+          receiptHint: "Show this reference code at the station desk.",
+          footerLine1: "Egyptian Chinese University · Computers & Information Systems",
+          footerSupervision: "Supervised by Prof. Dr. Ahmed Ayoub",
+          aboutLink: "About Phase 1",
+          modalTitle: "About This Pilot Station",
+          modalBody: "This solar-powered charging station is a student engineering prototype (Phase 1 Pilot) built at ECU's Faculty of Computers & Information Systems. During the pilot phase, charging ports are enabled by an administrator after Student ID check-in to keep operation safe and reliable. Phase 2 introduces automated cloud-to-relay activation, expanded battery capacity, and additional ports.",
+          modalNote: "No personal password or payment information is collected."
+        },
+        ar: {
+          brandName: "شاحن ECU الشمسي",
+          brandSub: "الوحدة 01 · تجربة الحرم الجامعي",
+          portalOnline: "البوابة متاحة",
+          eyebrow: "الجامعة المصرية الصينية · علوم الحاسب",
+          step1Heading: "اشحن موبايلك وكمل يومك",
+          step1Lead: "محطة شحن بالطاقة الشمسية جوه الجامعة. اكتب رقمك الجامعي (ID) عشان نسجّل دخولك وتطلب بورت شحن.",
+          studentIdLabel: "الرقم الجامعي (Student ID)",
+          studentIdPlaceholder: "مثال: 69260XXXX",
+          step1Error: "من فضلك اكتب رقم جامعي صحيح من 6 إلى 12 رقم.",
+          continueBtn: "متابعة",
+          step1Meta: "مجاني لطلاب ECU · تشغيل تجريبي بالطاقة الشمسية · ياخد 15 ثانية",
+          changeId: "تغيير الرقم",
+          step2Of2: "خطوة 2 من 2",
+          greetingPrefix: "أهلاً،",
+          step2Lead: "منورنا! اختارتين بس عشان نعرف نوع الكابل، وبعدها طلبك هيتسجل علطول:",
+          qCable: "محتاج أنهي كابل؟",
+          cableUSBC: "USB-C",
+          cableLightning: "Lightning",
+          cableMicro: "Micro-USB",
+          cableUnsure: "مش متأكد",
+          qBattery: "بطاريتك عاملة إيه دلوقتي؟",
+          batLow: "أقل من 20%",
+          batMid: "20% – 50%",
+          batHigh: "أكتر من 50%",
+          qDuration: "محتاج تشحن قد إيه تقريباً؟",
+          dur15: "15 دقيقة",
+          dur30: "30 دقيقة",
+          dur45: "45 دقيقة",
+          optional: "اختياري",
+          qMood: "يومك في الجامعة عامل إيه؟",
+          moodRunning: "مستعجل على المحاضرة",
+          moodBetween: "بريك بين المحاضرات",
+          moodCoffee: "رايح أجيب قهوة",
+          moodLong: "يوم طويل",
+          step2Error: "اختار نوع الكابل ومستوى البطارية عشان تكمل.",
+          submitBtn: "إرسال الطلب",
+          confirmHeading: "تم تسجيل طلب الشحن",
+          moodReplyRunning: "كله تمام — بالتوفيق في محاضرتك.",
+          moodReplyCoffee: "كله تمام — استمتع بالبريك وعدّي على المكتب.",
+          moodReplyBetween: "كله تمام — وقت مثالي لشحنة سريعة.",
+          moodReplyLong: "كله تمام — هانت، قربت تخلص يومك.",
+          moodReplyDefault: "شكراً إنك سجلت. طلبك موجود في أول قائمة التجربة دلوقتي.",
+          lblStudentId: "الرقم الجامعي",
+          lblReference: "رقم المرجع",
+          copyBtn: "نسخ",
+          copiedBtn: "تم النسخ",
+          lblCableBattery: "الكابل والبطارية",
+          lblDuration: "المدة التقديرية",
+          lblTime: "وقت التسجيل",
+          lblStatus: "الحالة",
+          statusPending: "في انتظار تفعيل البورت",
+          noticeTitle: "من فضلك اطلب من المسؤول (Administrator) يفتحلك بورت الشحن.",
+          noticeDesc: "المرحلة الأولى (Phase 1 — Pilot Mode). شكراً لتجربتك النموذج الأولي. التفعيل التلقائي من الموقع للريليه وزيادة سعة الشحن ضمن خطة المرحلة الثانية.",
+          newCheckInBtn: "تسجيل طلب جديد",
+          receiptHint: "اعرض رقم المرجع ده عند مكتب المحطة.",
+          footerLine1: "الجامعة المصرية الصينية · كلية الحاسبات ونظم المعلومات",
+          footerSupervision: "تحت إشراف أ.د. أحمد أيوب",
+          aboutLink: "عن المرحلة الأولى",
+          modalTitle: "عن المحطة التجريبية",
+          modalBody: "محطة الشحن بالطاقة الشمسية دي نموذج هندسي طلابي (المرحلة الأولى) اتعمل في كلية الحاسبات ونظم المعلومات بالجامعة المصرية الصينية. خلال فترة التجربة، مسؤول المحطة هو اللي بيفعّل البورت بعد تسجيل الرقم الجامعي لضمان الأمان والاستقرار. المرحلة الثانية هتشمل ربط تلقائي من السحابة للريليه وسعة بطاريات ومخارج أكتر.",
+          modalNote: "لا يتم جمع أي كلمات مرور أو بيانات دفع."
+        }
+      };
+
+      /* ===================================================================
+         State & DOM References
+         =================================================================== */
+      const state = {
+        lang: "en",
+        step: 1,
+        studentId: "",
+        cable: "",
+        battery: "",
+        duration: "30 min",
+        mood: "",
+        refCode: "",
+        loggedAt: null
+      };
+
+      const el = {
+        html: document.documentElement,
+        langToggle: document.getElementById("langToggle"),
+        progressBar: document.getElementById("progressBar"),
+        steps: {
+          1: document.getElementById("step1"),
+          2: document.getElementById("step2"),
+          3: document.getElementById("step3")
+        },
+        step1Form: document.getElementById("step1Form"),
+        studentIdInput: document.getElementById("studentIdInput"),
+        step1Error: document.getElementById("step1Error"),
+        backToStep1Btn: document.getElementById("backToStep1Btn"),
+        greetingId: document.getElementById("greetingId"),
+        step2Error: document.getElementById("step2Error"),
+        submitRequestBtn: document.getElementById("submitRequestBtn"),
+        confirmSubtext: document.getElementById("confirmSubtext"),
+        rcptId: document.getElementById("rcptId"),
+        rcptRef: document.getElementById("rcptRef"),
+        copyRefBtn: document.getElementById("copyRefBtn"),
+        rcptCableBattery: document.getElementById("rcptCableBattery"),
+        rcptDuration: document.getElementById("rcptDuration"),
+        rcptTime: document.getElementById("rcptTime"),
+        newCheckInBtn: document.getElementById("newCheckInBtn"),
+        aboutBtn: document.getElementById("aboutBtn"),
+        aboutModal: document.getElementById("aboutModal"),
+        closeModalBtn: document.getElementById("closeModalBtn")
+      };
+
+      /* ===================================================================
+         Translation Helpers
+         =================================================================== */
+      function t(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      }
+
+      function translateCable(val) {
+        const map = {
+          "USB-C": "cableUSBC",
+          "Lightning": "cableLightning",
+          "Micro-USB": "cableMicro",
+          "Not sure": "cableUnsure"
+        };
+        return map[val] ? t(map[val]) : val;
+      }
+
+      function translateBattery(val) {
+        const map = {
+          "Under 20%": "batLow",
+          "20% – 50%": "batMid",
+          "Over 50%": "batHigh"
+        };
+        return map[val] ? t(map[val]) : val;
+      }
+
+      function translateDuration(val) {
+        const map = {
+          "15 min": "dur15",
+          "30 min": "dur30",
+          "45 min": "dur45"
+        };
+        return map[val] ? t(map[val]) : val;
+      }
+
+      function getMoodReply() {
+        const map = {
+          running: "moodReplyRunning",
+          coffee: "moodReplyCoffee",
+          between: "moodReplyBetween",
+          long: "moodReplyLong"
+        };
+        return t(map[state.mood] || "moodReplyDefault");
+      }
+
+      function applyLanguage(lang) {
+        state.lang = lang === "ar" ? "ar" : "en";
+        el.html.lang = state.lang;
+        el.html.dir = state.lang === "ar" ? "rtl" : "ltr";
+        document.title = state.lang === "ar" ? "شاحن ECU الشمسي — الوحدة 01" : "ECU Solar Charging — Unit 01";
+
+        try {
+          localStorage.setItem(STORAGE_KEY_LANG, state.lang);
+        } catch (e) {}
+
+        document.querySelectorAll("[data-i18n]").forEach(function (node) {
+          const key = node.getAttribute("data-i18n");
+          node.textContent = t(key);
+        });
+
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(function (node) {
+          const key = node.getAttribute("data-i18n-placeholder");
+          node.setAttribute("placeholder", t(key));
+        });
+
+        // Update dynamic receipt text if currently on Step 3
+        if (state.step === 3 && state.loggedAt) {
+          renderReceipt();
+        }
+      }
+
+      /* ===================================================================
+         Step Navigation with Smooth Transitions
+         =================================================================== */
+      function goToStep(targetStep) {
+        const currentEl = el.steps[state.step];
+        const nextEl = el.steps[targetStep];
+        state.step = targetStep;
+
+        const progressMap = { 1: "33.33%", 2: "66.66%", 3: "100%" };
+        el.progressBar.style.width = progressMap[targetStep] || "33.33%";
+
+        if (currentEl && currentEl !== nextEl) {
+          currentEl.classList.remove("is-visible");
+          currentEl.classList.remove("is-active");
+        }
+
+        nextEl.classList.add("is-active");
+        // Trigger reflow so opacity/translateY animates cleanly
+        void nextEl.offsetWidth;
+        nextEl.classList.add("is-visible");
+
+        if (targetStep === 1) {
+          el.studentIdInput.focus({ preventScroll: true });
+        } else if (targetStep === 2) {
+          el.greetingId.textContent = state.studentId;
+        }
+      }
+
+      /* ===================================================================
+         Step 1: Student ID Validation
+         =================================================================== */
+      el.studentIdInput.addEventListener("input", function () {
+        el.studentIdInput.classList.remove("has-error");
+        el.step1Error.classList.remove("is-shown");
+      });
+
+      el.step1Form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const cleaned = el.studentIdInput.value.replace(/\s+/g, "").trim();
+        const isValid = /^\d{6,12}$/.test(cleaned);
+
+        if (!isValid) {
+          el.studentIdInput.classList.add("has-error");
+          el.step1Error.classList.add("is-shown");
+          el.studentIdInput.focus();
+          return;
+        }
+
+        state.studentId = cleaned;
+        el.studentIdInput.value = cleaned;
+        el.step1Error.classList.remove("is-shown");
+        el.studentIdInput.classList.remove("has-error");
+        goToStep(2);
+      });
+
+      el.backToStep1Btn.addEventListener("click", function () {
+        el.step2Error.classList.remove("is-shown");
+        goToStep(1);
+      });
+
+      /* ===================================================================
+         Step 2: Option Selections
+         =================================================================== */
+      function bindSingleSelect(selector, onPick, allowToggleOff) {
+        const nodes = Array.from(document.querySelectorAll(selector));
+        nodes.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const wasSelected = btn.classList.contains("is-selected");
+            nodes.forEach(function (n) { n.classList.remove("is-selected"); });
+
+            if (allowToggleOff && wasSelected) {
+              onPick("");
+            } else {
+              btn.classList.add("is-selected");
+              onPick(btn);
+            }
+          });
+        });
+      }
+
+      bindSingleSelect(".cable-card", function (btn) {
+        state.cable = btn ? btn.getAttribute("data-cable") : "";
+        el.step2Error.classList.remove("is-shown");
+      }, false);
+
+      bindSingleSelect("[data-battery]", function (btn) {
+        state.battery = btn ? btn.getAttribute("data-battery") : "";
+        el.step2Error.classList.remove("is-shown");
+      }, false);
+
+      bindSingleSelect("[data-duration]", function (btn) {
+        state.duration = btn ? btn.getAttribute("data-duration") : "30 min";
+      }, false);
+
+      bindSingleSelect("[data-mood]", function (btn) {
+        state.mood = btn ? btn.getAttribute("data-mood") : "";
+      }, true);
+
+      /* ===================================================================
+         Step 3: Submit, Receipt Rendering & Optional Webhook Hook
+         =================================================================== */
+      function generateRefCode() {
+        const num = Math.floor(1000 + Math.random() * 9000);
+        return "#SC-" + num;
+      }
+
+      function formatLocalTime(date) {
+        try {
+          return date.toLocaleTimeString(state.lang === "ar" ? "ar-EG" : "en-US", {
+            hour: "numeric",
+            minute: "2-digit"
+          });
+        } catch (e) {
+          return date.toTimeString().slice(0, 5);
+        }
+      }
+
+      function persistQuietly(record) {
+        try {
+          const prevCount = parseInt(localStorage.getItem(STORAGE_KEY_COUNT) || "0", 10) || 0;
+          localStorage.setItem(STORAGE_KEY_COUNT, String(prevCount + 1));
+
+          const refs = JSON.parse(localStorage.getItem(STORAGE_KEY_REFS) || "[]");
+          refs.unshift(record);
+          localStorage.setItem(STORAGE_KEY_REFS, JSON.stringify(refs.slice(0, 20)));
+        } catch (e) {}
+      }
+
+      function fireOptionalWebhook(payload) {
+        if (!WEBHOOK_URL || typeof WEBHOOK_URL !== "string" || !WEBHOOK_URL.trim()) {
+          return;
+        }
+        try {
+          fetch(WEBHOOK_URL.trim(), {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      function renderReceipt() {
+        el.confirmSubtext.textContent = getMoodReply();
+        el.rcptId.textContent = state.studentId;
+        el.rcptRef.textContent = state.refCode;
+        el.rcptCableBattery.textContent = translateCable(state.cable) + " · " + translateBattery(state.battery);
+        el.rcptDuration.textContent = translateDuration(state.duration);
+        el.rcptTime.textContent = formatLocalTime(state.loggedAt);
+      }
+
+      el.submitRequestBtn.addEventListener("click", function () {
+        if (!state.cable || !state.battery) {
+          el.step2Error.classList.add("is-shown");
+          return;
+        }
+
+        state.refCode = generateRefCode();
+        state.loggedAt = new Date();
+
+        const payload = {
+          studentId: state.studentId,
+          reference: state.refCode,
+          cable: state.cable,
+          battery: state.battery,
+          duration: state.duration,
+          mood: state.mood || null,
+          timestamp: state.loggedAt.toISOString()
+        };
+
+        persistQuietly(payload);
+        fireOptionalWebhook(payload);
+        renderReceipt();
+
+        el.copyRefBtn.classList.remove("is-copied");
+        el.copyRefBtn.textContent = t("copyBtn");
+        goToStep(3);
+      });
+
+      /* Copy Reference Button (iframe-safe fallback) */
+      el.copyRefBtn.addEventListener("click", function () {
+        const text = state.refCode;
+        if (!text) return;
+
+        let copied = false;
+        try {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          temp.setAttribute("readonly", "");
+          temp.style.position = "fixed";
+          temp.style.left = "-9999px";
+          document.body.appendChild(temp);
+          temp.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(temp);
+        } catch (e) {
+          copied = false;
+        }
+
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+
+        el.copyRefBtn.classList.add("is-copied");
+        el.copyRefBtn.textContent = t("copiedBtn");
+        window.setTimeout(function () {
+          el.copyRefBtn.classList.remove("is-copied");
+          el.copyRefBtn.textContent = t("copyBtn");
+        }, 1800);
+      });
+
+      /* Reset for New Check-In */
+      el.newCheckInBtn.addEventListener("click", function () {
+        state.studentId = "";
+        state.cable = "";
+        state.battery = "";
+        state.duration = "30 min";
+        state.mood = "";
+        state.refCode = "";
+        state.loggedAt = null;
+
+        el.studentIdInput.value = "";
+        el.step1Error.classList.remove("is-shown");
+        el.step2Error.classList.remove("is-shown");
+        el.studentIdInput.classList.remove("has-error");
+
+        document.querySelectorAll(".cable-card, [data-battery], [data-mood]").forEach(function (n) {
+          n.classList.remove("is-selected");
+        });
+        document.querySelectorAll("[data-duration]").forEach(function (n) {
+          n.classList.toggle("is-selected", n.getAttribute("data-duration") === "30 min");
+        });
+
+        goToStep(1);
+      });
+
+      /* ===================================================================
+         Language Toggle
+         =================================================================== */
+      el.langToggle.addEventListener("click", function () {
+        applyLanguage(state.lang === "en" ? "ar" : "en");
+      });
+
+      /* ===================================================================
+         About Phase 1 Modal
+         =================================================================== */
+      function openModal() {
+        el.aboutModal.classList.add("is-open");
+        el.closeModalBtn.focus();
+      }
+
+      function closeModal() {
+        el.aboutModal.classList.remove("is-open");
+        el.aboutBtn.focus();
+      }
+
+      el.aboutBtn.addEventListener("click", openModal);
+      el.closeModalBtn.addEventListener("click", closeModal);
+      el.aboutModal.addEventListener("click", function (e) {
+        if (e.target === el.aboutModal) closeModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && el.aboutModal.classList.contains("is-open")) {
+          closeModal();
+        }
+      });
+
+      /* ===================================================================
+         Init
+         =================================================================== */
+      try {
+        const savedLang = localStorage.getItem(STORAGE_KEY_LANG);
+        if (savedLang === "ar" || savedLang === "en") {
+          applyLanguage(savedLang);
+        } else {
+          applyLanguage("en");
+        }
+      } catch (e) {
+        applyLanguage("en");
+      }
+    })();
+  </script>
+</body>
+</html>
